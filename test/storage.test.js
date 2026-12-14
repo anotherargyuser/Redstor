@@ -53,6 +53,7 @@ test('Migración 0.1, reinicio y rechazo de clave equivocada', {timeout:15000}, 
  const post=(path,data)=>fetch('http://127.0.0.1:39128/'+path,{method:'POST',headers:{origin:env.ORIGIN,'x-redstor':'1',cookie},body:JSON.stringify(data)})
  cookie=(await post('login',{key:env.ADMIN_KEY})).headers.get('set-cookie').split(';')[0]
  const data={account:'demo',id:'a',text:'Reintento',visibility:'public',title:'',due:0}
+ assert.equal((await post('disconnect',{account:'demo'})).status,409)
  assert.equal((await post('schedule',data)).status,400)
  assert.equal((await post('schedule',{...data,confirmed:true})).status,200)
  await new Promise(r=>setTimeout(r,2400))

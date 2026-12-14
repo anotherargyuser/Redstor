@@ -24,7 +24,10 @@ $('login').onsubmit=async e=>{e.preventDefault();await api('login',{key:e.target
 $('logout').onclick=async()=>{await api('logout',{});location.reload()}
 for(const provider of ['youtube','mastodon'])$(provider).onclick=async()=>{location.href=(await api('connect',{provider})).url}
 $('disconnect').onclick=async()=>{
- if(confirm('Se borrará el historial local. Cancelá antes los pendientes. Revocá también el acceso en la red social.')){await api('disconnect',{account:active.id});location.reload()}
+ if(state.jobs.some(j=>j.account===active.id&&j.state!=='sent')){
+  return notify('Antes de desconectar, resolvé los borradores, los envíos pendientes y los registros en revisión.')
+ }
+ if(confirm('¿Desconectar '+active.name+' y borrar su historial local? Revocá también el acceso en la red social.')){await api('disconnect',{account:active.id});location.reload()}
 }
 function node(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
 function action(box,label,fn){

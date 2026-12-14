@@ -19,6 +19,8 @@ Los conectores usan API oficiales. Las pruebas usan simulaciones. Validá cada i
 
 ## Trabajo editorial
 
+Para desconectar una cuenta, primero completá o descartá sus borradores y envíos en revisión, cancelá los programados que no quieras enviar y esperá a que terminen los que están en curso. Redstor protege esos registros y sus archivos hasta que los resuelvas. Desconectar elimina el historial local de la cuenta.
+
 - Elegí la cuenta de destino antes de escribir. Cambiar de cuenta vacía el formulario. Guardá un borrador para conservar el contenido y el video en el servidor.
 - En Actividad podés editar un borrador o preparar su envío. YouTube requiere título, descripción y video. Si querés cambiar el archivo o la visibilidad, creá otro registro y descartá el anterior.
 - Agenda agrupa los próximos envíos de la cuenta por día y hora del navegador. Reprogramar permite modificar el texto y el horario mientras el envío siga pendiente.

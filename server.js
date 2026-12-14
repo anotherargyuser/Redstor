@@ -140,8 +140,18 @@ http.createServer(async(req,res)=>{
  }
  const a=account(data.account);check(a)
  if(path==='/disconnect'){
- check(!sql("SELECT id FROM jobs WHERE account=? AND state IN ('sending','queued')").get(a.id))
- sql('DELETE FROM jobs WHERE account=?').run(a.id);sql('DELETE FROM accounts WHERE id=?').run(a.id);return send()
+ const pendingJob=sql("SELECT 1 FROM jobs WHERE account=? AND state<>'sent' LIMIT 1").get(a.id)
+ if(pendingJob)return send({error:'Antes de desconectar, resolvé los borradores, los envíos pendientes y los registros en revisión.'},409)
+ db.exec('BEGIN IMMEDIATE')
+ try{
+  sql('DELETE FROM jobs WHERE account=?').run(a.id)
+  sql('DELETE FROM accounts WHERE id=?').run(a.id)
+  db.exec('COMMIT')
+ }catch(error){
+  db.exec('ROLLBACK')
+  throw error
+ }
+ return send()
  }
  if(path==='/inbox')return send(await act(a,'inbox'))
  if(path==='/cancel'){
