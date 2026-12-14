@@ -1,0 +1,23 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redstor · Estudio social</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<body><header><b><i>R</i> Redstor</b><span>Estudio social</span><button id="logout" hidden>Salir</button></header>
+<main><form id="login" hidden><small>ACCESO PRIVADO</small><h1>Tu espacio de trabajo</h1><label>Clave de administración de Redstor<input name="key" type="password" required autocomplete="current-password"></label><button class="primary">Entrar →</button></form>
+<section id="panel" hidden><small>ESPACIO DE TRABAJO</small><h1>Publicaciones</h1>
+<div class="bar"><select aria-label="Cuenta" id="accounts"></select><button id="mastodon">+ Mastodon</button><button id="youtube">+ YouTube</button><button id="disconnect">Desconectar</button></div>
+<p id="notice"></p>
+<div id="workspace"><form id="composer"><h2>Nueva publicación</h2>
+<label id="titleLabel">Título<input name="title" maxlength="100"></label>
+<label>Texto o descripción<textarea name="text" rows="6" placeholder="¿Qué querés compartir?" required maxlength="5000"></textarea></label>
+<label>Video MP4 · hasta 64 MB<input type="file" name="video" accept="video/mp4"></label>
+<label>Visibilidad<select name="visibility"></select></label><p id="warning"></p>
+<label>Programar en tu hora local · opcional<input type="datetime-local" name="when"></label>
+<button class="primary" id="submit">Publicar ahora →</button>
+<button class="secondary" id="draft" type="submit">Guardar borrador</button></form>
+<article><nav><button id="feed">Actividad</button><button id="agenda">Agenda</button><button id="inbox">Bandeja</button></nav><div id="items"></div></article></div></section></main>
+<dialog id="editor" aria-labelledby="heading"><form id="revision" method="dialog">
+<h2 id="heading">Editar publicación</h2><p id="destination"></p>
+<label id="newTitle">Título<input name="title" maxlength="100"></label>
+<label>Texto o descripción<textarea name="text" rows="6" maxlength="5000" required></textarea></label>
+<label id="dateLabel">Programar en tu hora local · vacío para enviar ahora<input type="datetime-local" name="when"></label>
+<button class="primary" id="apply">Guardar</button>
+<button type="button" class="secondary" id="close">Volver</button></form></dialog>
+<div role="alert" id="alert" hidden></div></body></html>
