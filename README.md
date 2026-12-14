@@ -1,6 +1,20 @@
 # Redstor
 
-Gestor de redes sociales autohospedado. Versión experimental 0.2.0 · MIT · Node.js 24 · SQLite.
+**Programá videos de YouTube y publicaciones de Mastodon desde tu propio servidor.** Redstor organiza borradores, envíos y respuestas en un panel en español.
+
+[English quick start](docs/english.md) · [Demo local](#probar-sin-cuentas) · [Despliegue](#desplegar-una-instancia-persistente) · [Seguridad](SECURITY.md)
+
+Versión experimental 0.3.0 · MIT · Node.js 24 · SQLite.
+
+Para probarlo sin cuentas, ejecutá `node demo.js` desde la carpeta del proyecto. Abrí <http://localhost:3000> con la clave temporal que aparece en la terminal. La demo funciona en memoria y simula los envíos.
+
+![Panel de Redstor con el editor, la búsqueda y la opción de devolver un envío a borradores. Datos simulados.](docs/panel.png)
+
+**Probá este recorrido.** Escribí una publicación y programala para mañana. Abrí Agenda y elegí **Volver a borrador**. En Actividad, editá el texto y seleccioná **Preparar envío**. Vas a encontrar la fecha original y, si habías adjuntado un video, se conserva sin volver a subirlo.
+
+Si Redstor te sirve, podés [darle una estrella en GitHub](https://github.com/anotherargyuser/Redstor) o [contarnos qué paso te resultó difícil](https://github.com/anotherargyuser/Redstor/issues/new). Evitá incluir credenciales o contenido privado.
+
+## Alcance actual
 
 Redstor busca servir de puente entre tus redes sociales y asistentes como Duet, Dots y Grokbot. Al usar las API oficiales y OAuth, reduce la dependencia de sesiones de navegador que pueden interrumpirse con pedidos de inicio de sesión o CAPTCHA que un agente no puede completar por sí solo.
 
@@ -19,11 +33,16 @@ Los conectores usan API oficiales. Las pruebas usan simulaciones. Validá cada i
 
 ## Trabajo editorial
 
+El panel principal reúne el editor, la actividad, la agenda y la bandeja. Abrí **Avanzado** para conectar cuentas, ver el resumen por estado, ordenar el historial o acotarlo por fechas. Los atajos **En una hora** y **Mañana, 09:00** completan el editor sin enviar contenido.
+
+La vista compacta y la confirmación de borradores se recuerdan en el navegador. El filtro de fechas usa la hora local y afecta tanto a Actividad como a Agenda. Para retirarlo usá **Quitar filtros de fecha**.
+
 Para desconectar una cuenta, primero completá o descartá sus borradores y envíos en revisión, cancelá los programados que no quieras enviar y esperá a que terminen los que están en curso. Redstor protege esos registros y sus archivos hasta que los resuelvas. Desconectar elimina el historial local de la cuenta.
 
-- Elegí la cuenta de destino antes de escribir. Cambiar de cuenta vacía el formulario. Guardá un borrador para conservar el contenido y el video en el servidor.
+- Elegí la cuenta de destino antes de escribir. Si hay contenido sin guardar, el panel pide confirmación antes de cambiar de cuenta.
+- Buscá por título o texto y filtrá por estado en Actividad. La búsqueda ignora mayúsculas y tildes. Si otra pestaña cambió el registro, revisá la versión actual antes de guardar o eliminar.
 - En Actividad podés editar un borrador o preparar su envío. YouTube requiere título, descripción y video. Si querés cambiar el archivo o la visibilidad, creá otro registro y descartá el anterior.
-- Agenda agrupa los próximos envíos de la cuenta por día y hora del navegador. Reprogramar permite modificar el texto y el horario mientras el envío siga pendiente.
+- Agenda agrupa los próximos envíos de la cuenta por día y hora del navegador. Reprogramar permite modificar el texto y el horario mientras el envío siga pendiente. Volver a borrador detiene el envío y conserva el horario como sugerencia si todavía está en el futuro. Eliminar borra también el archivo local.
 - En Revisar, verificá el resultado directamente en la red. Si el contenido ya está publicado, descartá el registro local. Si falta, podés reutilizar el archivo con Reintentar. Un reintento manual puede duplicar publicaciones.
 - Bandeja recupera la primera página de comentarios o menciones al pulsar el botón. La respuesta en Mastodon hereda la visibilidad de la publicación de origen y menciona al autor.
 
@@ -53,7 +72,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 3. Definí ORIGIN con la URL pública exacta, por ejemplo https://social.example.org sin barra final. Con Compose podés usar un archivo privado .env en la raíz con una línea NOMBRE=valor por variable. No lo subas al repositorio.
 4. Ejecutá `docker compose up -d --build`. Configurá un proxy HTTPS hacia 127.0.0.1:3000 con límite de solicitud de 65 MiB y tiempo suficiente para subir videos. Evitá registrar las consultas de /callback. Con un host Node usá `node server.js`, HOST=0.0.0.0 en la red privada del servicio, PORT según el proveedor y disco persistente en data/. En contenedor montá /app/data con permiso de escritura para node.
-5. Usá una sola réplica, sin suspensión automática. Comprobá /health y configurá alertas externas y reinicio ante caídas. La cola revisa vencimientos cada dos segundos en serie. Tras una caída, envía los pendientes vencidos. Revisá manualmente los envíos interrumpidos o fallidos en la red antes de reprogramarlos. El botón Descartar registro elimina la copia local.
+5. Usá una sola réplica, sin suspensión automática. Comprobá /health y configurá alertas externas y reinicio ante caídas. La cola revisa vencimientos cada dos segundos en serie. Tras una caída, envía los pendientes vencidos. Revisá manualmente los envíos interrumpidos o fallidos en la red antes de reprogramarlos. El botón Eliminar borra la copia local.
 6. Verificá el acceso, los respaldos y el reinicio antes de depender del servicio. El funcionamiento 24/7 depende del host. En entornos como Duet o Dots comprobá que admitan estos requisitos o accedé al panel alojado en otro servidor. No hay integración nativa con esos productos.
 
 ## Conectar cuentas
@@ -76,17 +95,9 @@ Habilitá YouTube Data API v3 en un proyecto propio de Google Cloud. Configurá 
 
 El servidor y el trabajador están en server.js, los adaptadores en networks.js y la interfaz en public/. Las pruebas en test/ se ejecutan con node --test. Para contribuir, agregá pruebas con identidades ficticias, describí los permisos adicionales y verificá que el flujo de demo siga funcionando. Consultá [seguridad](SECURITY.md) y [plan](ROADMAP.md).
 
-## Publicar el código en GitHub
+## Contribuir
 
-Extraé el paquete en una carpeta limpia. Incluí los archivos ocultos .github, .gitignore y .dockerignore. No agregues bases, respaldos, archivos .env ni ZIP. En un repositorio Git nuevo con un remoto origin configurado, revisá los archivos y la identidad pública del commit antes de subirlos. Para ocultar el correo personal usá una dirección noreply de GitHub.
-
-```sh
-git add .github .gitignore .dockerignore compose.yaml Dockerfile LICENSE README.md ROADMAP.md SECURITY.md package.json demo.js server.js networks.js public test
-git diff --cached --stat
-git commit -m "Redstor 0.2.0"
-git branch -M main
-git push -u origin main
-```
+Consultá la [guía para contribuir](CONTRIBUTING.md). La prueba visual usa Chrome o Chromium ya instalado y una cuenta simulada. Para regenerar la imagen del panel, ejecutá `node scripts/check-ui.js /ruta/a/chrome --capture`.
 
 El flujo de GitHub Actions ejecuta pruebas y construye la imagen en cada push o pull request. No despliega servicios ni publica imágenes en registros.
 

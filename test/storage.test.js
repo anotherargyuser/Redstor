@@ -52,10 +52,18 @@ test('Migración 0.1, reinicio y rechazo de clave equivocada', {timeout:15000}, 
  let cookie=''
  const post=(path,data)=>fetch('http://127.0.0.1:39128/'+path,{method:'POST',headers:{origin:env.ORIGIN,'x-redstor':'1',cookie},body:JSON.stringify(data)})
  cookie=(await post('login',{key:env.ADMIN_KEY})).headers.get('set-cookie').split(';')[0]
- const data={account:'demo',id:'a',text:'Reintento',visibility:'public',title:'',due:0}
+ const state=async()=> (await (await fetch('http://127.0.0.1:39128/state',{headers:{cookie}})).json()).jobs[0]
+ const data={...await state(),text:'Reintento',due:0}
  assert.equal((await post('disconnect',{account:'demo'})).status,409)
  assert.equal((await post('schedule',data)).status,400)
- assert.equal((await post('schedule',{...data,confirmed:true})).status,200)
+ assert.equal((await post('schedule',{...data,confirmed:true,due:Date.now()+60000})).status,200)
+ assert.equal((await post('pause',await state())).status,200)
+ const paused=await state()
+ assert.equal(paused.state,'draft')
+ db=new DatabaseSync(path,{readOnly:true})
+ assert.deepEqual(db.prepare('SELECT video FROM jobs').get().video,job.video)
+ db.close()
+ assert.equal((await post('schedule',{...paused,due:0})).status,200)
  await new Promise(r=>setTimeout(r,2400))
  await stop()
  db=new DatabaseSync(path)

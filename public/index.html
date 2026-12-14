@@ -1,18 +1,45 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redstor · Estudio social</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
-<body><header><b><i>R</i> Redstor</b><span>Estudio social</span><button id="logout" hidden>Salir</button></header>
+<body><header><b><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#18473d" d="M1 27V5h13a8 8 0 0 1 1 16l7 6H12l-7-8h8a3 3 0 0 0 0-6H8v14z"/><circle cx="26" cy="7" r="5" fill="#ec673c"/></svg>Redstor</b>
+<div id="tools" hidden><select aria-label="Cuenta" id="accounts"></select>
+<button id="advanced"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></svg>Avanzado</button>
+<button id="logout" aria-label="Salir" title="Salir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg></button></div></header>
 <main><form id="login" hidden><small>ACCESO PRIVADO</small><h1>Tu espacio de trabajo</h1><label>Clave de administración de Redstor<input name="key" type="password" required autocomplete="current-password"></label><button class="primary">Entrar →</button></form>
-<section id="panel" hidden><small>ESPACIO DE TRABAJO</small><h1>Publicaciones</h1>
-<div class="bar"><select aria-label="Cuenta" id="accounts"></select><button id="mastodon">+ Mastodon</button><button id="youtube">+ YouTube</button><button id="disconnect">Desconectar</button></div>
-<p id="notice"></p>
+<section id="panel" hidden>
+<div class="cover">
+<svg viewBox="0 0 760 160" preserveAspectRatio="none" aria-hidden="true">
+<defs><pattern id="lines" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#fff" opacity=".2" d="M0 0v4"/></pattern>
+<linearGradient id="veil"><stop stop-color="#f3ecda"/><stop offset=".45" stop-color="#f3ecda" stop-opacity="0"/></linearGradient></defs>
+<path fill="#e9dec0" d="M0 150Q220 15 400 63T760 10V160H0"/>
+<path fill="#acbf9a" d="M0 140L100 86l91 17 103-49 30 7 65-21 116 52 82-44 37 8L760 2v158H0"/>
+<path fill="#789e83" d="M0 160L160 89l62 18 112-36 132 44 132-50 56 13L760 38v122"/>
+<path fill="#3f7969" d="M0 160L180 118l62 4 156-43 88 30 61 4L760 50v110"/>
+<path fill="#21594e" d="M0 160L218 139l136-32 136 29 90-33 77-7 103-35v99"/>
+<path fill="#103e36" d="M300 160Q440 95 559 134L760 82v78"/>
+<path fill="url(#lines)" d="M0 160L218 139l136-32 136 29 90-33 77-7 103-35v99"/>
+<path stroke="#24483e" stroke-width="1.8" fill="none" d="M324 25q7-1 10 5 4-7 12-7m-41 16q5 0 8 4 3-5 9-5m38 3q5-2 8 3 3-6 9-6"/>
+<path fill="url(#veil)" d="M0 0h760v160H0z"/></svg>
+<small id="today"></small><h1>Estudio social</h1><p id="notice"></p>
+</div>
+<button id="start" hidden>Conectar mi primera cuenta</button>
 <div id="workspace"><form id="composer"><h2>Nueva publicación</h2>
 <label id="titleLabel">Título<input name="title" maxlength="100"></label>
-<label>Texto o descripción<textarea name="text" rows="6" placeholder="¿Qué querés compartir?" required maxlength="5000"></textarea></label>
-<label>Video MP4 · hasta 64 MB<input type="file" name="video" accept="video/mp4"></label>
-<label>Visibilidad<select name="visibility"></select></label><p id="warning"></p>
-<label>Programar en tu hora local · opcional<input type="datetime-local" name="when"></label>
-<button class="primary" id="submit">Publicar ahora →</button>
-<button class="secondary" id="draft" type="submit">Guardar borrador</button></form>
-<article><nav><button id="feed">Actividad</button><button id="agenda">Agenda</button><button id="inbox">Bandeja</button></nav><div id="items"></div></article></div></section></main>
+<div class="paper"><textarea name="text" aria-label="Texto o descripción" rows="4" placeholder="¿Qué querés compartir?" required maxlength="5000"></textarea>
+<div class="line"><button type="button" id="attach"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>Adjuntar MP4</button><span id="counter"></span></div></div>
+<input hidden type="file" name="video" accept="video/mp4">
+<div id="fileInfo" hidden><span id="fileName"></span><button type="button" id="removeFile">Quitar</button></div>
+<label class="line">Visibilidad<select name="visibility"></select></label><p id="warning"></p>
+<label class="line">Programar<input type="datetime-local" name="when"></label>
+<div class="line footer"><button class="primary" id="submit">Publicar ahora →</button>
+<button class="secondary" id="draft" type="submit">Guardar borrador</button></div></form>
+<article><nav><button id="feed">Actividad</button><button id="agenda">Agenda</button><button id="inbox">Bandeja</button></nav>
+<div class="filters" id="filters">
+<input type="search" id="search" placeholder="Buscar en título y texto" aria-label="Buscar en título y texto">
+<select id="filter" aria-label="Filtrar por estado">
+<option value="">Todos los estados</option><option value="draft">Borradores</option>
+<option value="queued">En cola</option><option value="sending">Enviando</option>
+<option value="review">Revisar</option><option value="sent">Aceptados</option>
+</select><button id="range" hidden>Quitar filtros de fecha ×</button></div>
+<div id="items"></div></article></div></section></main>
 <dialog id="editor" aria-labelledby="heading"><form id="revision" method="dialog">
 <h2 id="heading">Editar publicación</h2><p id="destination"></p>
 <label id="newTitle">Título<input name="title" maxlength="100"></label>
@@ -20,4 +47,19 @@
 <label id="dateLabel">Programar en tu hora local · vacío para enviar ahora<input type="datetime-local" name="when"></label>
 <button class="primary" id="apply">Guardar</button>
 <button type="button" class="secondary" id="close">Volver</button></form></dialog>
+<dialog id="drawer" aria-labelledby="advancedTitle"><div class="line"><h2 id="advancedTitle">Avanzado</h2><button id="done" aria-label="Cerrar ajustes">Cerrar</button></div>
+<section><small>01 / CUENTAS</small><p id="connection"></p>
+<div class="wrap"><button id="mastodon">+ Mastodon</button><button id="youtube">+ YouTube</button><button id="disconnect">Desconectar</button></div><p id="help"></p></section>
+<section><small>02 / PLANIFICACIÓN</small><p id="zone"></p>
+<div class="wrap"><button id="hour">En una hora</button><button id="tomorrow">Mañana, 09:00</button><button id="clearTime">Sin fecha</button></div>
+<p>Los accesos rápidos cambian la fecha del editor. Revisala antes de programar.</p></section>
+<section><small>03 / HISTORIAL</small><p id="stats"></p>
+<label>Orden de actividad<select id="sort"><option value="state">Por estado</option><option value="desc">Más recientes primero</option><option value="asc">Más antiguos primero</option></select></label>
+<label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="until"></label>
+<button id="clearFilters">Limpiar filtros</button></section>
+<section><small>04 / PREFERENCIAS LOCALES</small>
+<label class="line">Vista compacta<input type="checkbox" id="compact"></label>
+<label class="line">Confirmar al guardar borradores<input type="checkbox" id="askDraft"></label>
+<p>Estas dos preferencias se guardan en este navegador. Los filtros se aplican solo en esta pestaña.</p></section>
+<section><small>05 / SERVIDOR</small><p id="storage"></p><p>Videos MP4 de hasta 64 MiB. Si un envío queda en revisión, comprobá la red antes de reintentarlo.</p></section></dialog>
 <div role="alert" id="alert" hidden></div></body></html>

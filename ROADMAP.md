@@ -15,7 +15,11 @@ Agenda diaria por cuenta, borradores, edición y reprogramación de pendientes, 
 - Incorporar cargas reanudables por streaming, control de espacio y borrado por antigüedad. Agregar pruebas de navegador, accesibilidad, auditoría de permisos y revisión independiente.
 - Validar imagen de contenedor, alertas y operación continua con almacenamiento persistente.
 
-## 0.3 · Gestión editorial
+## 0.3 · Implementada
+
+Editor compacto, ajustes avanzados, búsqueda, filtros por estado y fecha, pausa de publicaciones sin perder el video y detección de ediciones simultáneas. Prueba de interfaz en Chrome con datos ficticios.
+
+## Próximas mejoras editoriales
 
 Calendario mensual, múltiples destinos con resultados separados, paginación de comentarios y filtros por conversación. Cada adaptador declarará sus límites, tipos de publicación y permisos. Ocultar acciones no admitidas.
 

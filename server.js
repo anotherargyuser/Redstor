@@ -59,6 +59,7 @@ async function act(a,action,p,file){
  return perform(a,open(a.auth),action,p,file,s=>check(sql('UPDATE accounts SET auth=? WHERE id=? AND auth=?').run(seal(s),a.id,a.auth).changes))
 }
 let busy=false
+const editing=new Set()
 async function tick(){
  if(busy)return
  const job=sql("SELECT * FROM jobs WHERE state='queued' AND due<=? ORDER BY due LIMIT 1").get(Date.now())
@@ -78,6 +79,8 @@ const sessions=new Map(),pending=new Map()
 let attempts=0
 setInterval(()=>{attempts=0;for(const map of [sessions,pending])for(const [k,v] of map)if(v.until<Date.now())map.delete(k)},60000)
 const hash=x=>createHash('sha256').update(x).digest()
+// The encrypted payload gets a fresh IV on every edit, even for identical text.
+const revision=job=>hash(JSON.stringify([job.id,job.state,job.due,job.payload])).toString('base64url')
 const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css']}
 const limit=65*1024*1024
 http.createServer(async(req,res)=>{
@@ -110,7 +113,7 @@ http.createServer(async(req,res)=>{
  }
  if(get&&path==='/state'){
  const accounts=sql('SELECT id,name,provider FROM accounts').all()
- const jobs=sql('SELECT id,account,payload,due,state,error FROM jobs ORDER BY due DESC').all().map(({payload,...j})=>({...j,...open(payload)}))
+ const jobs=sql('SELECT id,account,payload,due,state,error FROM jobs ORDER BY due DESC').all().map(({payload,...j})=>({...j,revision:revision({...j,payload}),...open(payload)}))
  return send({accounts,jobs,memory,mast,google:!memory&&!!(process.env.GOOGLE_ID&&process.env.GOOGLE_SECRET)})
  }
  check(!get)
@@ -140,6 +143,7 @@ http.createServer(async(req,res)=>{
  }
  const a=account(data.account);check(a)
  if(path==='/disconnect'){
+ if(editing.has(a.id))return send({error:'Esperá a que termine la edición en curso.'},409)
  const pendingJob=sql("SELECT 1 FROM jobs WHERE account=? AND state<>'sent' LIMIT 1").get(a.id)
  if(pendingJob)return send({error:'Antes de desconectar, resolvé los borradores, los envíos pendientes y los registros en revisión.'},409)
  db.exec('BEGIN IMMEDIATE')
@@ -154,13 +158,28 @@ http.createServer(async(req,res)=>{
  return send()
  }
  if(path==='/inbox')return send(await act(a,'inbox'))
+ let current
+ if(['/cancel','/pause','/schedule','/edit'].includes(path)){
+  current=sql('SELECT id,state,due,payload,remote,media FROM jobs WHERE id=? AND account=?').get(data.id,a.id)
+  if(!current||revision(current)!==data.revision){
+   return send({error:'El registro cambió o ya no existe. Revisá la última versión antes de continuar.'},409)
+  }
+ }
+ if(path==='/pause'){
+  check(current.state==='queued')
+  check(sql("UPDATE jobs SET state='draft',payload=? WHERE id=? AND account=? AND state='queued'").run(seal(open(current.payload)),data.id,a.id).changes)
+  return send()
+ }
  if(path==='/cancel'){
  check(sql("DELETE FROM jobs WHERE id=? AND account=? AND state IN ('queued','review','draft')").run(data.id,a.id).changes);return send()
  }
  const {text,title,visibility,id}=data
  check(typeof text==='string'&&text.trim()&&text.length<=5000)
  if(path==='/publish'||path==='/schedule'){
- const due=Number(data.due),v=data.video
+ const due=data.draft==='1'&&current?.state==='draft'?current.due:Number(data.due),v=data.video
+ if(!(data.draft==='1'&&current?.state==='draft')){
+  check(typeof data.due==='number'||(typeof data.due==='string'&&/^\d+$/.test(data.due)))
+ }
  check(Number.isSafeInteger(due)&&due>=0&&due<8640000000000000&&typeof title==='string'&&title.length<=100)
  check((a.provider==='youtube'?['private','unlisted','public']:['public','unlisted','direct']).includes(visibility))
  if(visibility==='direct')check(/^@[\w.-]+(?:@[\w.-]+)?\s/.test(text))
@@ -169,7 +188,7 @@ http.createServer(async(req,res)=>{
  if(data.scheduled==='1'&&next==='queued'&&due<=Date.now())return send({error:'La fecha elegida ya pasó. Elegí una hora futura.'},400)
  const payload=seal({title,text,visibility})
  if(path==='/schedule'){
-  const previous=sql('SELECT state,payload FROM jobs WHERE id=? AND account=?').get(id,a.id)
+  const previous=current
   check(previous&&['draft','queued','review'].includes(previous.state))
   if(previous.state==='review')check(data.confirmed===true)
   check(open(previous.payload).visibility===visibility)
@@ -185,10 +204,15 @@ http.createServer(async(req,res)=>{
  check(typeof id==='string'&&/^[\w-]+$/.test(id))
  if(path==='/reply'){await act(a,'reply',{text,id});return send()}
  if(path==='/edit'){
- const j=sql("SELECT * FROM jobs WHERE id=? AND account=? AND state='sent'").get(id,a.id);check(j)
+ const j=current;check(j.state==='sent')
  const payload=open(j.payload);check(payload.visibility!=='direct')
- await act(a,'edit',{id:j.remote,media:j.media,text})
- sql('UPDATE jobs SET payload=? WHERE id=?').run(seal({...payload,text}),id);return send()
+ if(editing.has(a.id))return send({error:'Ya hay una edición en curso en esta cuenta.'},409)
+ editing.add(a.id)
+ try{
+  await act(a,'edit',{id:j.remote,media:j.media,text})
+  sql('UPDATE jobs SET payload=? WHERE id=?').run(seal({...payload,text}),id)
+  return send()
+ }finally{editing.delete(a.id)}
  }
  send({},404)
  }catch(e){send({error:/^API HTTP \d+$/.test(e.message)?e.message:'Revisá los datos, permisos y configuración.'},400)}

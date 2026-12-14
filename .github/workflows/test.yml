@@ -12,4 +12,5 @@ jobs:
           node-version: 24
       - run: node --check public/app.js
       - run: node --test
+      - run: node scripts/check-ui.js google-chrome
       - run: docker build -t redstor:test .
