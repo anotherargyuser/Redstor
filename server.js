@@ -113,7 +113,7 @@ http.createServer(async(req,res)=>{
  }
  if(get&&path==='/state'){
  const accounts=sql('SELECT id,name,provider FROM accounts').all()
- const jobs=sql('SELECT id,account,payload,due,state,error FROM jobs ORDER BY due DESC').all().map(({payload,...j})=>({...j,revision:revision({...j,payload}),...open(payload)}))
+ const jobs=sql('SELECT id,account,payload,due,state,error,video IS NOT NULL AS hasVideo FROM jobs ORDER BY due DESC').all().map(({payload,...j})=>({...j,revision:revision({...j,payload}),...open(payload)}))
  return send({accounts,jobs,memory,mast,google:!memory&&!!(process.env.GOOGLE_ID&&process.env.GOOGLE_SECRET)})
  }
  check(!get)
@@ -159,11 +159,21 @@ http.createServer(async(req,res)=>{
  }
  if(path==='/inbox')return send(await act(a,'inbox'))
  let current
- if(['/cancel','/pause','/schedule','/edit'].includes(path)){
+ if(['/cancel','/pause','/schedule','/edit','/duplicate'].includes(path)){
   current=sql('SELECT id,state,due,payload,remote,media FROM jobs WHERE id=? AND account=?').get(data.id,a.id)
   if(!current||revision(current)!==data.revision){
    return send({error:'El registro cambió o ya no existe. Revisá la última versión antes de continuar.'},409)
   }
+ }
+ if(path==='/duplicate'){
+  check(['draft','queued','sent'].includes(current.state))
+  if(current.state==='sent'&&a.provider==='youtube')return send({error:'El video enviado ya no está guardado. Adjuntalo en una publicación nueva.'},409)
+  const id=nonce()
+  const result=sql(`INSERT INTO jobs(id,account,payload,due,state,video)
+   SELECT ?,account,?,?,'draft',video FROM jobs WHERE id=? AND account=? AND state=?`)
+   .run(id,seal(open(current.payload)),Date.now(),data.id,a.id,current.state)
+  check(result.changes)
+  return send({id})
  }
  if(path==='/pause'){
   check(current.state==='queued')

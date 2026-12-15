@@ -4,7 +4,7 @@
 
 [English quick start](docs/english.md) · [Demo local](#probar-sin-cuentas) · [Despliegue](#desplegar-una-instancia-persistente) · [Seguridad](SECURITY.md)
 
-Versión experimental 0.3.0 · MIT · Node.js 24 · SQLite.
+Versión experimental 0.4.0 · MIT · Node.js 24 · SQLite.
 
 Para probarlo sin cuentas, ejecutá `node demo.js` desde la carpeta del proyecto. Abrí <http://localhost:3000> con la clave temporal que aparece en la terminal. La demo funciona en memoria y simula los envíos.
 
@@ -32,6 +32,20 @@ Un administrador por instalación, varias cuentas y un destino por envío. Cada 
 Los conectores usan API oficiales. Las pruebas usan simulaciones. Validá cada integración con cuentas de prueba antes de usarla con contenido real. La bandeja recupera una página al abrirla. La edición se limita a publicaciones enviadas desde esta instalación. El estado publicado indica aceptación de la API, el proveedor aún puede procesar o restringir el video.
 
 ## Trabajo editorial
+
+### Planificar el mes
+
+En **Agenda → Ver mes**, cada número naranja indica cuántos envíos tiene ese día la cuenta actual. Seleccioná una fecha para ver sus publicaciones. **Usar fecha en el editor** conserva la hora elegida o propone las 09:00. Si esa hora ya pasó hoy, propone un horario dentro de 15 minutos cuando aún queda tiempo. Revisá el horario antes de confirmar.
+
+![Vista mensual de la agenda con datos de prueba](docs/agenda.png)
+
+**Exportar .ics** descarga los horarios visibles según la cuenta, el período y la búsqueda. Cada evento tiene un nombre genérico, sin contenido, nombres de cuenta ni videos. Es una copia estática. Si cambiás una publicación en Redstor, actualizá también tu calendario externo.
+
+**Duplicar** guarda una copia independiente como borrador sin programarla. Los borradores y pendientes duplicados conservan el MP4 y ocupan espacio adicional. Una vez aceptado el envío, el servidor elimina el archivo, así que solo podés reutilizar el texto en Mastodon. Para YouTube volvé a adjuntar el video desde el editor.
+
+Al crear una publicación, revisá destino, audiencia, texto, horario y nombre del archivo en la confirmación. **Volver a editar** conserva el formulario. La confirmación no reproduce el archivo ni imita el diseño de la red.
+
+### Ajustes y cuentas
 
 El panel principal reúne el editor, la actividad, la agenda y la bandeja. Abrí **Avanzado** para conectar cuentas, ver el resumen por estado, ordenar el historial o acotarlo por fechas. Los atajos **En una hora** y **Mañana, 09:00** completan el editor sin enviar contenido.
 

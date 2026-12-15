@@ -19,9 +19,13 @@ Agenda diaria por cuenta, borradores, edición y reprogramación de pendientes, 
 
 Editor compacto, ajustes avanzados, búsqueda, filtros por estado y fecha, pausa de publicaciones sin perder el video y detección de ediciones simultáneas. Prueba de interfaz en Chrome con datos ficticios.
 
+## 0.4 · Preparada para revisión
+
+Calendario mensual con selección de día, exportación de horarios en iCalendar, revisión previa del editor y duplicación de publicaciones como borradores.
+
 ## Próximas mejoras editoriales
 
-Calendario mensual, múltiples destinos con resultados separados, paginación de comentarios y filtros por conversación. Cada adaptador declarará sus límites, tipos de publicación y permisos. Ocultar acciones no admitidas.
+Múltiples destinos con resultados separados, paginación de comentarios y filtros por conversación. Cada adaptador declarará sus límites, tipos de publicación y permisos. Ocultar acciones no admitidas.
 
 ## 0.4 · Más redes
 

@@ -39,11 +39,30 @@ window.addEventListener('load',()=>{
  check(count()===1&&el('items').innerText.includes('Volver a borrador'))
  el('agenda').click()
  check(count()===1&&el('filter').hidden)
+ el('toggleMonth').click()
+ check(el('days').querySelectorAll('button').length===31&&count()===1)
+ el('days').querySelector('button em').click()
+ check(count()===1)
+ if(!el('useDay').hidden){
+  el('useDay').click()
+  check(el('composer').elements.when.value.startsWith('2030-05'))
+  el('alert').hidden=true
+ }
+ el('next').click()
+ check(count()===0&&el('export').disabled)
+ el('previous').click()
+ check(count()===1&&!el('export').disabled)
+ const calendar=calendarText([example.jobs[0]])
+ check(calendar.includes('DTSTART:20300518T190000Z')&&!calendar.includes('fotografiar')&&!calendar.includes('Aurora'))
+ el('toggleMonth').click()
  el('filter').value=''
  el('feed').click()
  check(count()===3&&document.documentElement.scrollWidth<=innerWidth)
  el('composer').elements.text.value='Este viernes abrimos el estudio. Compartí tus fotos con #EstudioAurora'
  el('composer').dispatchEvent(new Event('input'))
+ el('submit').click()
+ check(el('preview').open&&el('previewText').textContent.includes('viernes'))
+ el('preview').close('back')
  el('advanced').click()
  check(el('drawer').open&&el('stats').innerText.includes('Borrador'))
  el('tomorrow').click()
@@ -60,6 +79,7 @@ window.addEventListener('load',()=>{
  el('clearTime').click()
  el('composer').elements.when.blur()
  check(count()===3&&!el('drawer').open)
+ if(location.hash==='#month'){el('agenda').click();el('toggleMonth').click()}
  document.body.dataset.check='passed'
 })`
 try{
@@ -68,12 +88,13 @@ try{
   .replace('</body>',()=>'<script>'+fixture+'</script><script>'+readFileSync('public/app.js','utf8')+'</script></body>')
  const file=join(dir,'ui.html')
  writeFileSync(file,page)
- for(const size of ['500,900','900,850','1280,850']){
+ for(const size of ['500,900','900,850','1280,850','1280,1160']){
+  const month=size==='1280,1160'
   const capture=size.startsWith('1280')&&process.argv.includes('--capture')
   if(capture)mkdirSync('docs',{recursive:true})
   const args=['--headless','--disable-background-networking','--disable-sync','--no-first-run','--no-default-browser-check',
    '--user-data-dir='+join(dir,'profile'),'--window-size='+size,'--force-device-scale-factor=1','--dump-dom',
-   ...(capture?['--screenshot='+resolve('docs/panel.png')]:[]),pathToFileURL(file).href]
+   ...(capture?['--screenshot='+resolve(month?'docs/agenda.png':'docs/panel.png')]:[]),pathToFileURL(file).href+(month?'#month':'')]
   const result=spawnSync(chrome,args,{encoding:'utf8',timeout:30000,windowsHide:true})
   if(result.error)throw result.error
   if(result.status!==0||!result.stdout.includes('data-check="passed"'))throw Error('UI failed at '+size+' '+result.stdout.match(/<body[^>]*>/)?.[0]+' '+result.status)

@@ -39,6 +39,9 @@
 <option value="queued">En cola</option><option value="sending">Enviando</option>
 <option value="review">Revisar</option><option value="sent">Aceptados</option>
 </select><button id="range" hidden>Quitar filtros de fecha ×</button></div>
+<div id="scheduleTools" hidden><div class="line"><button id="toggleMonth">Ver mes</button><button id="export">Exportar .ics</button></div>
+<section id="calendar" hidden><div class="line"><button id="previous" aria-label="Mes anterior">‹</button><strong id="month"></strong><button id="next" aria-label="Mes siguiente">›</button></div>
+<div id="days"></div><div class="wrap"><button id="todayButton">Hoy</button><button id="allDays">Todo el mes</button><button id="useDay" hidden>Usar fecha en el editor</button></div></section></div>
 <div id="items"></div></article></div></section></main>
 <dialog id="editor" aria-labelledby="heading"><form id="revision" method="dialog">
 <h2 id="heading">Editar publicación</h2><p id="destination"></p>
@@ -62,4 +65,10 @@
 <label class="line">Confirmar al guardar borradores<input type="checkbox" id="askDraft"></label>
 <p>Estas dos preferencias se guardan en este navegador. Los filtros se aplican solo en esta pestaña.</p></section>
 <section><small>05 / SERVIDOR</small><p id="storage"></p><p>Videos MP4 de hasta 64 MiB. Si un envío queda en revisión, comprobá la red antes de reintentarlo.</p></section></dialog>
+<dialog id="preview" aria-labelledby="previewHeading"><form method="dialog">
+<small id="previewAccount"></small><h2 id="previewHeading">Revisar publicación</h2>
+<p id="previewDetails"></p><div class="paper"><strong id="previewTitle"></strong><p id="previewText"></p></div>
+<p id="previewVideo"></p><p id="previewWarning"></p>
+<div class="line footer"><button value="back" autofocus>Volver a editar</button><button value="send" id="confirmSend" class="primary">Confirmar</button></div>
+</form></dialog>
 <div role="alert" id="alert" hidden></div></body></html>

@@ -27,6 +27,10 @@ Open **Avanzado** for account connections, scheduling shortcuts, status counts, 
 
 ## Before connecting accounts
 
+In **Agenda**, select **Ver mes** for a monthly calendar. Pick a date and choose **Usar fecha en el editor** to set the date without sending anything. **Exportar .ics** saves a snapshot of the filtered schedule without post text, account names or attachments. Changes do not sync automatically.
+
+**Duplicar** creates an unscheduled draft. Copies of pending posts retain the attachment. After delivery, only Mastodon text can be reused because the original video is removed. Check the destination, audience and time before confirming a new post.
+
 This is experimental software. The automated tests simulate provider responses. Test with dedicated accounts before relying on live delivery. Native AI assistant integrations are planned. See the [deployment instructions in Spanish](../README.md#desplegar-una-instancia-persistente) for HTTPS, persistent storage and OAuth configuration. Never paste access tokens, login keys or private posts into public issues.
 
 If this helped, [star Redstor](https://github.com/anotherargyuser/Redstor) or [report a problem with the demo](https://github.com/anotherargyuser/Redstor/issues/new).

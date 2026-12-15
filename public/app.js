@@ -68,6 +68,7 @@ function revise(j,keepDraft=false){
 }
 function tab(name){
  mode=name
+ $('scheduleTools').hidden=name!=='agenda'
  $('filters').hidden=name==='inbox'
  $('filter').hidden=name==='agenda'
  for(const id of ['feed','agenda','inbox']){
@@ -91,13 +92,18 @@ function feed(agenda=false){
  const query=normalize($('search').value.trim())
  const from=$('from').value,until=$('until').value
  $('range').hidden=!from&&!until
- const jobs=state.jobs.filter(x=>x.account===active.id&&(!status||x.state===status)&&
+ let jobs=state.jobs.filter(x=>x.account===active.id&&(!status||x.state===status)&&
   (!from||localDate(new Date(x.due)).slice(0,10)>=from)&&(!until||localDate(new Date(x.due)).slice(0,10)<=until)&&
   (!query||normalize(x.title+' '+x.text).includes(query)))
   .sort((a,b)=>order.indexOf(a.state)-order.indexOf(b.state)||(a.state==='queued'?a.due-b.due:b.due-a.due))
+ if(agenda){
+  if(!$('calendar').hidden)jobs=drawMonth(jobs)
+  $('export').disabled=!jobs.length
+  $('export').onclick=()=>exportAgenda(jobs)
+ }
  if(!agenda&&$('sort').value!=='state')jobs.sort((a,b)=>($('sort').value==='asc'?1:-1)*(a.due-b.due))
  let day
- if(agenda)list.append(node('p','Hora local · '+Intl.DateTimeFormat().resolvedOptions().timeZone))
+ if(agenda)list.append(node('p',jobs.length+' en cola · Horarios locales'))
  for(const j of jobs){
  if(agenda){
   if(j.state!=='queued')continue
@@ -109,6 +115,17 @@ function feed(agenda=false){
  const badge=node('em',names[j.state]);badge.className=j.state
  row.append(badge,node('time',new Date(j.due).toLocaleString('es-AR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})),node('span',visibility[j.visibility]))
  box.append(row,node('strong',j.title),node('p',j.text))
+ if(j.hasVideo)row.append(node('small','MP4'))
+ if(['draft','queued','sent'].includes(j.state)&&!(active.provider==='youtube'&&j.state==='sent')){
+  action(box,'Duplicar',async()=>{
+   const note=j.hasVideo?'También se copiará el MP4.':j.state==='sent'?'Solo se copiará el texto.':''
+   if(!confirm('¿Crear un borrador independiente sin programarlo? '+note))return
+   const account=j.account
+   await api('duplicate',{account,id:j.id,revision:j.revision})
+   if(active?.id===account){resetRange();$('filter').value='draft';$('search').value='';$('sort').value='desc';mode='feed'}
+   await refresh();notify('Copia guardada como borrador.')
+  })
+ }
  if(j.state==='review')box.append(node('p',(j.error||'Envío interrumpido')+' · Comprobá el resultado en la red antes de reintentar.'))
  if(j.state==='draft')action(box,'Editar',()=>revise(j,true))
  if(j.state==='queued')action(box,'Volver a borrador',async()=>{
@@ -128,6 +145,89 @@ function feed(agenda=false){
  if(agenda&&!day)list.append(node('p','No hay envíos programados.'))
  if(!jobs.length&&(query||(!agenda&&status)))list.replaceChildren(node('p','No hay resultados. Probá otro texto o estado.'))
  if(!list.children.length)list.append(node('p','Acá vas a ver tus publicaciones y los próximos envíos.'))
+}
+let monthCursor,selectedDay=''
+const dayKey=date=>localDate(date).slice(0,10)
+function resetMonth(){
+ $('calendar').hidden=true
+ $('toggleMonth').textContent='Ver mes'
+ selectedDay=''
+ monthCursor=null
+}
+function showMonth(date,selection=''){
+ monthCursor=new Date(date.getFullYear(),date.getMonth(),1,12)
+ selectedDay=selection
+ feed(true)
+}
+function drawMonth(jobs){
+ const year=monthCursor.getFullYear(),month=monthCursor.getMonth()
+ const prefix=dayKey(monthCursor).slice(0,7)
+ const counts=new Map()
+ for(const j of jobs){
+  const key=dayKey(new Date(j.due))
+  counts.set(key,(counts.get(key)||0)+1)
+ }
+ $('month').textContent=monthCursor.toLocaleDateString('es-AR',{month:'long',year:'numeric'})
+ const grid=$('days')
+ grid.replaceChildren(...['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(s=>node('span',s)))
+ const today=dayKey(new Date())
+ $('useDay').hidden=!selectedDay||selectedDay<today
+ for(let i=1;i<=new Date(year,month+1,0).getDate();i++){
+  const date=new Date(year,month,i,12),key=dayKey(date),count=counts.get(key)||0
+  const b=node('button',i)
+  if(i===1)for(let k=0;k<(date.getDay()+6)%7;k++)grid.append(node('span',''))
+  b.setAttribute('aria-label',date.toLocaleDateString('es-AR',{dateStyle:'long'})+' · '+count+' en cola')
+  b.setAttribute('aria-pressed',String(selectedDay===key))
+  if(today===key)b.setAttribute('aria-current','date')
+  if(count)b.append(node('em',count))
+  b.onclick=()=>showMonth(date,selectedDay===key?'':key)
+  grid.append(b)
+ }
+ return jobs.filter(j=>dayKey(new Date(j.due)).startsWith(selectedDay||prefix))
+}
+$('toggleMonth').onclick=()=>{
+ if(!$('calendar').hidden){resetMonth();feed(true);return}
+ $('calendar').hidden=false
+ $('toggleMonth').textContent='Ver lista'
+ const next=state.jobs.filter(j=>j.account===active.id&&j.state==='queued').sort((a,b)=>a.due-b.due)[0]
+ showMonth($('from').value?new Date($('from').value+'T12:00'):new Date(next?.due??Date.now()))
+}
+for(const [id,step] of [['previous',-1],['next',1]]){
+ $(id).onclick=()=>showMonth(new Date(monthCursor.getFullYear(),monthCursor.getMonth()+step,1,12))
+}
+$('todayButton').onclick=()=>showMonth(new Date(),dayKey(new Date()))
+$('allDays').onclick=()=>showMonth(monthCursor)
+$('useDay').onclick=()=>{
+ const time=fields.when.value.slice(11)||'09:00'
+ const target=new Date(selectedDay+'T'+time)
+ if(target.getTime()<=Date.now()){
+  const later=new Date(Date.now()+15*60000)
+  if(dayKey(later)!==selectedDay)return notify('Elegí una hora futura desde el editor.')
+  fields.when.value=localDate(later)
+ }else fields.when.value=localDate(target)
+ update()
+ fields.when.focus()
+ notify('Fecha preparada. Revisá la hora antes de programar.')
+}
+
+// Keep unpublished text, account names and attachments out of calendar files.
+function calendarText(jobs){
+ const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')
+ const now=stamp(Date.now())
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Redstor//Agenda//ES']
+ for(const job of jobs){
+  lines.push('BEGIN:VEVENT','UID:'+job.id+'@redstor.local','DTSTAMP:'+now,
+   'DTSTART:'+stamp(job.due),'SUMMARY:Redstor - Publicación programada','CLASS:PRIVATE','END:VEVENT')
+ }
+ return [...lines,'END:VCALENDAR',''].join('\r\n')
+}
+function exportAgenda(jobs){
+ const a=node('a','')
+ a.href=URL.createObjectURL(new Blob([calendarText(jobs)],{type:'text/calendar;charset=utf-8'}))
+ a.download='redstor-'+dayKey(new Date())+'.ics'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ notify('Agenda exportada sin textos ni videos. Es una copia, no se sincroniza.')
 }
 $('search').oninput=()=>feed(mode==='agenda')
 $('filter').onchange=()=>feed()
@@ -151,6 +251,7 @@ $('inbox').onclick=async()=>{
  }
 }
 function select(){
+ resetMonth()
  resetRange()
  $('filter').value='';$('search').value=''
  active=state.accounts.find(a=>a.id===$('accounts').value)
@@ -182,6 +283,22 @@ $('accounts').onchange=()=>{
  }
  select()
 }
+function confirmPublication(when){
+ const dialog=$('preview')
+ const direct=fields.visibility.value==='direct'
+ $('previewAccount').textContent=active.name+' · '+active.provider
+ $('previewDetails').textContent=visibility[fields.visibility.value]+' · '+(when?new Date(when).toLocaleString('es-AR')+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone:'Envío inmediato')
+ $('previewTitle').textContent=fields.title.value
+ $('previewText').textContent=fields.text.value
+ $('previewVideo').textContent=$('fileName').textContent
+ $('previewWarning').textContent=direct?'Todas las cuentas mencionadas recibirán el mensaje. No hay cifrado de extremo a extremo.':''
+ $('confirmSend').textContent=active.provider==='demo'?'Simular envío':when?'Programar':direct?'Enviar mensaje':'Publicar ahora'
+ dialog.returnValue=''
+ return new Promise(resolve=>{
+  dialog.onclose=()=>resolve(dialog.returnValue==='send')
+  dialog.showModal()
+ })
+}
 form.onsubmit=async e=>{
  e.preventDefault()
  const draft=e.submitter===$('draft'),when=fields.when.value
@@ -189,7 +306,9 @@ form.onsubmit=async e=>{
  if(draft&&$('askDraft').checked&&!confirm('¿Guardar el borrador en '+active.name+'?'))return
  if(!draft&&when&&new Date(when).getTime()<=Date.now())return notify('Elegí una fecha futura.')
  if(fields.video.files[0]?.size>64*1024*1024)return notify('El MP4 supera los 64 MiB.')
- if(!draft&&active.provider!=='demo'&&!confirm((when?'¿Programar para '+new Date(when).toLocaleString():'¿Enviar ahora')+' en '+active.name+' · '+visibility[fields.visibility.value]+'?'))return
+ const destination=active.id
+ if(!draft&&!await confirmPublication(when))return
+ if(active?.id!==destination)return notify('La cuenta cambió. Revisá el destino.')
  const data=new FormData(form);data.set('account',active.id);data.set('due',when?new Date(when).getTime():Date.now());data.set('draft',draft?'1':'0');data.set('scheduled',when?'1':'0')
  $('submit').disabled=$('draft').disabled=$('accounts').disabled=true
  try{await api('publish',data);form.reset();update();mode='feed';resetRange();$('filter').value='';$('search').value='';await refresh();notify(draft?'Borrador guardado':'Guardado en la cola')}
