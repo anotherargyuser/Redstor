@@ -2,7 +2,9 @@
 
 [Español](../README.md) · [Source](https://github.com/anotherargyuser/Redstor) · [MIT license](../LICENSE)
 
-Redstor is a self-hosted social media scheduler with a Spanish interface. One administrator can manage multiple accounts. Each post goes to one destination. YouTube supports MP4 uploads and comment replies. Mastodon supports text, optional video, mentions and direct posts.
+Redstor is a self-hosted social media scheduler with a Spanish interface. One administrator can manage multiple accounts. YouTube supports MP4 uploads and comment replies. Mastodon supports text, optional video, mentions and direct posts.
+
+Use **Agregar destinos** to select up to five accounts including the primary account. In demo mode, try Estudio Aurora and Radio Sur. Review the recipients before confirming. Each destination gets a separate encrypted copy and delivery status. Check **Destinos** in Activity and switch accounts to manage individual copies. Direct messages are limited to one account. YouTube requires an MP4 and title.
 
 ## Try it without connecting a social account
 

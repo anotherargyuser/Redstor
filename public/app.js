@@ -103,6 +103,12 @@ function feed(agenda=false){
  }
  if(!agenda&&$('sort').value!=='state')jobs.sort((a,b)=>($('sort').value==='asc'?1:-1)*(a.due-b.due))
  let day
+ const groups=new Map()
+ for(const job of state.jobs){
+  if(!job.batch)continue
+  if(!groups.has(job.batch))groups.set(job.batch,[])
+  groups.get(job.batch).push(job)
+ }
  if(agenda)list.append(node('p',jobs.length+' en cola · Horarios locales'))
  for(const j of jobs){
  if(agenda){
@@ -115,6 +121,16 @@ function feed(agenda=false){
  const badge=node('em',names[j.state]);badge.className=j.state
  row.append(badge,node('time',new Date(j.due).toLocaleString('es-AR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})),node('span',visibility[j.visibility]))
  box.append(row,node('strong',j.title),node('p',j.text))
+ if(j.batch){
+  const siblings=groups.get(j.batch)
+  const details=node('details','');details.className='batch'
+  details.append(node('summary','Destinos · '+siblings.filter(s=>s.state==='sent').length+' de '+siblings.length+' aceptados'))
+  for(const s of siblings){
+   const target=state.accounts.find(a=>a.id===s.account)
+   if(target)details.append(node('p',accountLabel(target)+' · '+names[s.state]))
+  }
+  box.append(details)
+ }
  if(j.hasVideo)row.append(node('small','MP4'))
  if(['draft','queued','sent'].includes(j.state)&&!(active.provider==='youtube'&&j.state==='sent')){
   action(box,'Duplicar',async()=>{
@@ -250,6 +266,24 @@ $('inbox').onclick=async()=>{
  list.append(box)
  }
 }
+function accountLabel(a){return a.name+' · '+a.provider}
+function targets(){
+ const checked=new Set(Array.from($('destinations').querySelectorAll('input:checked'),el=>el.value))
+ return [active,...state.accounts.filter(a=>checked.has(a.id))]
+}
+function buildTargets(){
+ const others=state.accounts.filter(a=>a.id!==active.id&&(a.provider==='demo')===(active.provider==='demo'))
+ $('multi').hidden=!others.length
+ $('multi').open=false
+ $('primaryAccount').textContent='Principal · '+accountLabel(active)
+ $('destinations').replaceChildren()
+ for(const account of others){
+  const label=node('label',accountLabel(account))
+  const input=document.createElement('input')
+  input.type='checkbox';input.value=account.id
+  label.prepend(input);$('destinations').append(label)
+ }
+}
 function select(){
  resetMonth()
  resetRange()
@@ -260,13 +294,28 @@ function select(){
  $('notice').textContent=!active?'Conectá una cuenta para empezar.':active.provider==='demo'?'Modo demo · Los envíos son simulados.':'Publicando como '+active.name
  if(!active)return
  form.reset()
+ buildTargets()
  const yt=active.provider==='youtube'
- $('titleLabel').hidden=!yt;fields.title.required=yt
- $('attach').lastChild.textContent=yt?'Adjuntar MP4 obligatorio':'Adjuntar MP4'
  fields.visibility.replaceChildren(...(yt?[['Privado','private'],['No listado','unlisted'],['Público','public']]:[['Público','public'],['Sin listar','unlisted'],['Mensaje directo','direct']]).map(x=>new Option(...x)))
  update();feed()
 }
 function update(){
+ const single=fields.visibility.value==='direct'
+ const restricted=fields.visibility.value==='private'
+ const options=$('destinations').querySelectorAll('input')
+ let cleared=false
+ for(const input of options){
+  const account=state.accounts.find(a=>a.id===input.value)
+  input.disabled=single||(restricted&&account.provider!=='youtube')
+  if(input.disabled&&input.checked){input.checked=false;cleared=true}
+ }
+ if(cleared)notify('Se quitaron destinos incompatibles con la nueva visibilidad.')
+ const chosen=targets()
+ for(const input of options)if(chosen.length>=5&&!input.checked)input.disabled=true
+ $('destCount').textContent=single?'Mensaje directo · solo cuenta principal':chosen.length>1?chosen.length+' destinos seleccionados':'Agregar destinos'
+ const yt=chosen.some(a=>a.provider==='youtube')
+ $('titleLabel').hidden=!yt;fields.title.required=yt
+ $('attach').lastChild.textContent=yt?'Adjuntar MP4 obligatorio':'Adjuntar MP4'
  $('counter').textContent=fields.text.value.length+' / 5000'
  const file=fields.video.files[0]
  $('fileInfo').hidden=!file
@@ -276,23 +325,25 @@ function update(){
 }
 form.oninput=update
 $('accounts').onchange=()=>{
- if(active&&(fields.text.value||fields.title.value||fields.video.files.length||fields.when.value)&&
+ if(active&&(fields.text.value||fields.title.value||fields.video.files.length||fields.when.value||targets().length>1)&&
     !confirm('Si cambiás de cuenta perderás lo que todavía no guardaste. ¿Continuar?')){
   $('accounts').value=active.id
   return
  }
  select()
 }
-function confirmPublication(when){
+function confirmPublication(when,chosen,draft){
  const dialog=$('preview')
  const direct=fields.visibility.value==='direct'
- $('previewAccount').textContent=active.name+' · '+active.provider
+ $('previewAccount').textContent=chosen.length===1?accountLabel(active):chosen.length+' destinos'
+ $('previewTargets').replaceChildren(...(chosen.length>1?chosen.map(a=>node('li',accountLabel(a))):[]))
  $('previewDetails').textContent=visibility[fields.visibility.value]+' · '+(when?new Date(when).toLocaleString('es-AR')+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone:'Envío inmediato')
- $('previewTitle').textContent=fields.title.value
+ if(draft)$('previewDetails').textContent=visibility[fields.visibility.value]+' · Borradores sin envío'
+ $('previewTitle').textContent=fields.title.required?fields.title.value:''
  $('previewText').textContent=fields.text.value
  $('previewVideo').textContent=$('fileName').textContent
  $('previewWarning').textContent=direct?'Todas las cuentas mencionadas recibirán el mensaje. No hay cifrado de extremo a extremo.':''
- $('confirmSend').textContent=active.provider==='demo'?'Simular envío':when?'Programar':direct?'Enviar mensaje':'Publicar ahora'
+ $('confirmSend').textContent=draft?'Guardar borradores':active.provider==='demo'?'Simular envío':when?'Programar':direct?'Enviar mensaje':'Publicar ahora'
  dialog.returnValue=''
  return new Promise(resolve=>{
   dialog.onclose=()=>resolve(dialog.returnValue==='send')
@@ -302,16 +353,19 @@ function confirmPublication(when){
 form.onsubmit=async e=>{
  e.preventDefault()
  const draft=e.submitter===$('draft'),when=fields.when.value
- if(active.provider==='youtube'&&!fields.video.files.length)return notify('Adjuntá un video MP4 para YouTube.')
- if(draft&&$('askDraft').checked&&!confirm('¿Guardar el borrador en '+active.name+'?'))return
+ const chosen=targets()
+ if(fields.title.required&&!fields.video.files.length)return notify('Adjuntá un video MP4 para YouTube.')
+ if(draft&&chosen.length===1&&$('askDraft').checked&&!confirm('¿Guardar el borrador en '+active.name+'?'))return
  if(!draft&&when&&new Date(when).getTime()<=Date.now())return notify('Elegí una fecha futura.')
  if(fields.video.files[0]?.size>64*1024*1024)return notify('El MP4 supera los 64 MiB.')
  const destination=active.id
- if(!draft&&!await confirmPublication(when))return
+ if((!draft||chosen.length>1)&&!await confirmPublication(when,chosen,draft))return
  if(active?.id!==destination)return notify('La cuenta cambió. Revisá el destino.')
  const data=new FormData(form);data.set('account',active.id);data.set('due',when?new Date(when).getTime():Date.now());data.set('draft',draft?'1':'0');data.set('scheduled',when?'1':'0')
+ data.set('destinations',JSON.stringify(chosen.slice(1).map(a=>a.id)))
+ if(!fields.title.required)data.set('title','')
  $('submit').disabled=$('draft').disabled=$('accounts').disabled=true
- try{await api('publish',data);form.reset();update();mode='feed';resetRange();$('filter').value='';$('search').value='';await refresh();notify(draft?'Borrador guardado':'Guardado en la cola')}
+ try{const result=await api('publish',data);form.reset();$('multi').open=false;update();mode='feed';resetRange();$('filter').value='';$('search').value='';await refresh();notify((draft?'Borradores guardados · ':'En cola · ')+result.count)}
  finally{$('submit').disabled=$('draft').disabled=$('accounts').disabled=false}
 }
 let refreshId=0
@@ -328,6 +382,8 @@ async function refresh(background=false){
  const retained=state.accounts.find(a=>a.id===active?.id)
  if(!retained)return select()
  active=retained;$('accounts').value=active.id
+ if($('preview').open)$('preview').close('back')
+ buildTargets();update()
  if(mode!=='inbox')feed(mode==='agenda')
  }else if(active&&mode!=='inbox')feed(mode==='agenda')
 }

@@ -19,15 +19,19 @@ Agenda diaria por cuenta, borradores, edición y reprogramación de pendientes, 
 
 Editor compacto, ajustes avanzados, búsqueda, filtros por estado y fecha, pausa de publicaciones sin perder el video y detección de ediciones simultáneas. Prueba de interfaz en Chrome con datos ficticios.
 
-## 0.4 · Preparada para revisión
+## 0.4 · Implementada
 
 Calendario mensual con selección de día, exportación de horarios en iCalendar, revisión previa del editor y duplicación de publicaciones como borradores.
 
+## 0.5 · Implementada
+
+Publicación y borradores para hasta cinco cuentas, confirmación de destinos, guardado conjunto, seguimiento por cuenta y demo con dos perfiles.
+
 ## Próximas mejoras editoriales
 
-Múltiples destinos con resultados separados, paginación de comentarios y filtros por conversación. Cada adaptador declarará sus límites, tipos de publicación y permisos. Ocultar acciones no admitidas.
+Paginación de comentarios, filtros por conversación y textos específicos para cada red. Reducir el almacenamiento duplicado de videos sin perder la independencia de cada copia.
 
-## 0.4 · Más redes
+## Más redes
 
 Evaluar primero Instagram profesional y páginas de Facebook, después LinkedIn y TikTok. Para cada proveedor verificar acceso oficial, revisión de aplicación, requisitos de mensajería y política de almacenamiento. Habilitar cada función solo después de pruebas de extremo a extremo. Sin recibir contraseñas ni automatizar sesiones web.
 

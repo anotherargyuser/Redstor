@@ -13,7 +13,7 @@ const fixture=`
 window.onerror=(message,source,line)=>{document.body.dataset.failure=message+' at '+line}
 const example={
  memory:true,google:false,
- accounts:[{id:'demo',name:'Estudio Aurora',provider:'demo'}],
+ accounts:[{id:'demo',name:'Estudio Aurora',provider:'demo'},{id:'studio',name:'Radio Sur',provider:'demo'}],
  jobs:[
   {id:'a',account:'demo',title:'',text:'Tres ideas para fotografiar la ciudad al atardecer. Hoy a las 19 h, detrás de cámara.',state:'queued',visibility:'public',due:Date.UTC(2030,4,18,19)},
   {id:'b',account:'demo',title:'',text:'¿Qué tema te gustaría ver en el próximo tutorial de edición?',state:'draft',visibility:'unlisted',due:Date.UTC(2030,4,17,15)},
@@ -60,9 +60,20 @@ window.addEventListener('load',()=>{
  check(count()===3&&document.documentElement.scrollWidth<=innerWidth)
  el('composer').elements.text.value='Este viernes abrimos el estudio. Compartí tus fotos con #EstudioAurora'
  el('composer').dispatchEvent(new Event('input'))
+ el('multi').open=true
+ const other=el('destinations').querySelector('input')
+ other.click()
+ check(el('destCount').textContent.includes('2 destinos'))
  el('submit').click()
+ check(el('previewTargets').children.length===2)
  check(el('preview').open&&el('previewText').textContent.includes('viernes'))
  el('preview').close('back')
+ const audience=el('composer').elements.visibility
+ audience.value='direct';audience.dispatchEvent(new Event('input',{bubbles:true}))
+ check(!other.checked&&other.disabled)
+ audience.value='public';audience.dispatchEvent(new Event('input',{bubbles:true}))
+ check(!other.disabled&&!other.checked)
+ el('multi').open=false;el('alert').hidden=true
  el('advanced').click()
  check(el('drawer').open&&el('stats').innerText.includes('Borrador'))
  el('tomorrow').click()

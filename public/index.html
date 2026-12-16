@@ -22,6 +22,9 @@
 </div>
 <button id="start" hidden>Conectar mi primera cuenta</button>
 <div id="workspace"><form id="composer"><h2>Nueva publicación</h2>
+<details id="multi" hidden><summary id="destCount">Agregar destinos</summary>
+<p id="primaryAccount"></p><div id="destinations"></div>
+<p>Hasta 5 cuentas. Mismo texto, horario y visibilidad. Cada copia se gestiona por separado.</p></details>
 <label id="titleLabel">Título<input name="title" maxlength="100"></label>
 <div class="paper"><textarea name="text" aria-label="Texto o descripción" rows="4" placeholder="¿Qué querés compartir?" required maxlength="5000"></textarea>
 <div class="line"><button type="button" id="attach"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>Adjuntar MP4</button><span id="counter"></span></div></div>
@@ -66,7 +69,7 @@
 <p>Estas dos preferencias se guardan en este navegador. Los filtros se aplican solo en esta pestaña.</p></section>
 <section><small>05 / SERVIDOR</small><p id="storage"></p><p>Videos MP4 de hasta 64 MiB. Si un envío queda en revisión, comprobá la red antes de reintentarlo.</p></section></dialog>
 <dialog id="preview" aria-labelledby="previewHeading"><form method="dialog">
-<small id="previewAccount"></small><h2 id="previewHeading">Revisar publicación</h2>
+<small id="previewAccount"></small><h2 id="previewHeading">Revisar publicación</h2><ul id="previewTargets"></ul>
 <p id="previewDetails"></p><div class="paper"><strong id="previewTitle"></strong><p id="previewText"></p></div>
 <p id="previewVideo"></p><p id="previewWarning"></p>
 <div class="line footer"><button value="back" autofocus>Volver a editar</button><button value="send" id="confirmSend" class="primary">Confirmar</button></div>

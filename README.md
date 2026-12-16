@@ -4,7 +4,7 @@
 
 [English quick start](docs/english.md) · [Demo local](#probar-sin-cuentas) · [Despliegue](#desplegar-una-instancia-persistente) · [Seguridad](SECURITY.md)
 
-Versión experimental 0.4.0 · MIT · Node.js 24 · SQLite.
+Versión experimental 0.5.0 · MIT · Node.js 24 · SQLite.
 
 Para probarlo sin cuentas, ejecutá `node demo.js` desde la carpeta del proyecto. Abrí <http://localhost:3000> con la clave temporal que aparece en la terminal. La demo funciona en memoria y simula los envíos.
 
@@ -20,7 +20,17 @@ Redstor busca servir de puente entre tus redes sociales y asistentes como Duet, 
 
 Hoy podés gestionar YouTube y Mastodon desde el panel. La conexión directa con agentes está en desarrollo. Si una plataforma exige verificar tu identidad o renovar el acceso, tendrás que completar ese paso en el proveedor.
 
-Un administrador por instalación, varias cuentas y un destino por envío. Cada persona puede desplegar su propia copia. El servidor mantiene la agenda aunque se cierre el navegador.
+Un administrador por instalación, varias cuentas y hasta cinco destinos por envío. Cada persona puede desplegar su propia copia. El servidor mantiene la agenda aunque se cierre el navegador.
+
+### Probar un envío a varias cuentas
+
+1. En la demo, elegí **Estudio Aurora**, abrí **Agregar destinos** y marcá **Radio Sur**.
+2. Escribí un texto y elegí una hora futura. Revisá las dos cuentas antes de confirmar. También podés guardar borradores independientes.
+3. En Actividad, abrí **Destinos** para comparar los estados. Para editar, pausar o reintentar una copia, elegí su cuenta en la barra superior. Eliminar una copia la quita del resumen.
+
+Todas las cuentas reciben el mismo texto, archivo, horario y visibilidad. Si incluís YouTube, agregá un título y un video MP4. El título solo se usa en YouTube. La opción Privado se limita a YouTube y los mensajes directos a una sola cuenta. Las cuentas de prueba no se mezclan con las reales.
+
+El navegador carga el archivo una vez. El servidor guarda una copia cifrada por destino, por lo que cinco videos de 64 MiB pueden ocupar unos 320 MiB más el espacio del diario de SQLite. El guardado es conjunto. La entrega se realiza en serie y cada proveedor puede aceptar o rechazar su copia de forma independiente.
 
 | Función | YouTube | Mastodon |
 | --- | --- | --- |

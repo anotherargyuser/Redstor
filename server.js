@@ -52,6 +52,7 @@ for(const row of sql("SELECT auth FROM accounts WHERE provider='mastodon'").iter
 }
 db.exec("UPDATE jobs SET state='review' WHERE state='sending'")
 if(process.env.DEMO==='1')sql("INSERT OR IGNORE INTO accounts VALUES('demo','Estudio Aurora','demo',NULL)").run()
+if(memory&&process.env.DEMO==='1')sql("INSERT OR IGNORE INTO accounts VALUES('studio','Radio Sur','demo',NULL)").run()
 const account=id=>sql('SELECT * FROM accounts WHERE id=?').get(id)
 function check(ok){if(!ok)throw Error('Solicitud inválida')}
 async function act(a,action,p,file){
@@ -171,7 +172,7 @@ http.createServer(async(req,res)=>{
   const id=nonce()
   const result=sql(`INSERT INTO jobs(id,account,payload,due,state,video)
    SELECT ?,account,?,?,'draft',video FROM jobs WHERE id=? AND account=? AND state=?`)
-   .run(id,seal(open(current.payload)),Date.now(),data.id,a.id,current.state)
+  .run(id,seal({...open(current.payload),batch:undefined}),Date.now(),data.id,a.id,current.state)
   check(result.changes)
   return send({id})
  }
@@ -196,8 +197,8 @@ http.createServer(async(req,res)=>{
  if(a.provider==='youtube')check(title.trim()&&(path==='/schedule'||v?.size))
  const next=data.draft==='1'?'draft':'queued'
  if(data.scheduled==='1'&&next==='queued'&&due<=Date.now())return send({error:'La fecha elegida ya pasó. Elegí una hora futura.'},400)
- const payload=seal({title,text,visibility})
  if(path==='/schedule'){
+  const payload=seal({title,text,visibility,batch:open(current.payload).batch})
   const previous=current
   check(previous&&['draft','queued','review'].includes(previous.state))
   if(previous.state==='review')check(data.confirmed===true)
@@ -207,9 +208,30 @@ http.createServer(async(req,res)=>{
  }
  let video=null
  if(v?.size){check(v.type==='video/mp4'&&v.size<=64*1024*1024);video=Buffer.from(await v.arrayBuffer());check(video.toString('ascii',4,8)==='ftyp')}
- check(account(a.id))
- sql("INSERT INTO jobs(id,account,payload,due,state,video) VALUES(?,?,?,?,?,?)").run(nonce(),a.id,payload,due,next,video?encrypt(video):null)
- return send()
+ const extra=JSON.parse(data.destinations??'[]')
+ check(Array.isArray(extra)&&extra.length<=4&&extra.every(id=>typeof id==='string'))
+ const ids=[a.id,...extra]
+ check(new Set(ids).size===ids.length)
+ if(extra.length&&visibility==='direct')return send({error:'Los mensajes directos admiten una sola cuenta.'},400)
+ const targets=ids.map(account)
+ check(targets.every(t=>t&&(t.provider==='demo')===(a.provider==='demo')))
+ if(targets.some(t=>t.provider==='youtube')&&(!video||!title.trim()))return send({error:'YouTube requiere un título y un MP4.'},400)
+ if(visibility==='private')check(targets.every(t=>t.provider==='youtube'))
+ const batch=extra.length?nonce():undefined
+ const encrypted=video?encrypt(video):null
+ const insert=sql("INSERT INTO jobs(id,account,payload,due,state,video) VALUES(?,?,?,?,?,?)")
+ db.exec('BEGIN IMMEDIATE')
+ try{
+  for(const t of targets){
+   const payload=seal({title:t.provider==='youtube'?title:'',text,visibility,batch})
+   insert.run(nonce(),t.id,payload,due,next,encrypted)
+  }
+  db.exec('COMMIT')
+ }catch(error){
+  db.exec('ROLLBACK')
+  throw error
+ }
+ return send({count:ids.length})
  }
  check(typeof id==='string'&&/^[\w-]+$/.test(id))
  if(path==='/reply'){await act(a,'reply',{text,id});return send()}
